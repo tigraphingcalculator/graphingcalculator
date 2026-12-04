@@ -24,6 +24,45 @@ test('existing embed and scientific calculator routes load their own instances',
   }
 });
 
+test('calculator fits the viewport without a nested scrollbar and zooms in place', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 620 });
+  await page.goto('/');
+  const iframe = page.locator('iframe[title="TI-84 Calculator"]');
+  const frame = iframe.contentFrame();
+  const mount = frame.locator('#main_div');
+  const controls = page.getByRole('group', { name: 'Calculator zoom' });
+  await expect(controls).toBeVisible();
+
+  const measure = () => mount.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    return {
+      height: rect.height,
+      unusedWidth: rect.width - (element.querySelector('#calculatorDiv')?.getBoundingClientRect().width ?? 0),
+      fits: rect.top >= 0 && rect.left >= 0 && rect.bottom <= innerHeight && rect.right <= innerWidth,
+      bottomGap: innerHeight - rect.bottom,
+      overflow: getComputedStyle(document.documentElement).overflowY,
+    };
+  });
+
+  await expect.poll(async () => (await measure()).fits).toBe(true);
+  const fitted = await measure();
+  expect(fitted.bottomGap).toBeLessThanOrEqual(16);
+  expect(fitted.unusedWidth).toBeLessThanOrEqual(1);
+  expect(fitted.overflow).toBe('hidden');
+  await controls.getByRole('button', { name: 'Zoom out' }).click();
+  await expect.poll(async () => (await measure()).height).toBeLessThan(fitted.height);
+  await controls.getByRole('button', { name: 'Zoom in' }).click();
+  await expect.poll(async () => (await measure()).height).toBeCloseTo(fitted.height, 0);
+  await controls.getByRole('button', { name: 'Zoom out' }).click();
+  await controls.getByRole('button', { name: 'Fit calculator to screen' }).click();
+  await expect.poll(async () => (await measure()).height).toBeCloseTo(fitted.height, 0);
+  await page.setViewportSize({ width: 360, height: 310 });
+  await expect.poll(async () => (await measure()).height).toBeLessThan(fitted.height);
+  const resized = await measure();
+  expect(resized.fits).toBe(true);
+  expect(resized.bottomGap).toBeLessThanOrEqual(16);
+});
+
 test('graphing page contains its calculator and canonical route', async ({ page }) => {
   await page.goto('/graphing-calculator/');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Graphing Calculator');

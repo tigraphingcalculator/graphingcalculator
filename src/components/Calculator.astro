@@ -9,18 +9,114 @@ interface Props {
 const { kind, eager = false } = Astro.props;
 const tool = calculators[kind];
 ---
-<iframe
-  class:list={['calculator-frame', { emulator: kind !== 'graph' }]}
-  title={tool.title}
-  src={`/tools/frame/${kind}/`}
-  height={tool.height}
-  loading={eager ? 'eager' : 'lazy'}
-></iframe>
+<calculator-view class:list={[{ emulator: kind !== 'graph' }]}>
+  {kind !== 'graph' && (
+    <div class="calculator-controls" role="group" aria-label="Calculator zoom" hidden>
+      <button type="button" data-zoom="-1" aria-label="Zoom out">−</button>
+      <button type="button" data-zoom="0" aria-label="Fit calculator to screen">Fit</button>
+      <button type="button" data-zoom="1" aria-label="Zoom in">+</button>
+    </div>
+  )}
+  <iframe
+    class="calculator-frame"
+    title={tool.title}
+    src={`/tools/frame/${kind}/`}
+    height={tool.height}
+    loading={eager ? 'eager' : 'lazy'}
+  ></iframe>
+</calculator-view>
+
+<script>
+  class CalculatorView extends HTMLElement {
+    #zoom = 1;
+    #frameObserver?: ResizeObserver;
+    #containerObserver?: ResizeObserver;
+    #events?: AbortController;
+    #update?: number;
+
+    connectedCallback() {
+      const frame = this.querySelector('iframe');
+      const controls = this.querySelector<HTMLElement>('.calculator-controls');
+      if (!frame) return;
+
+      this.#events = new AbortController();
+      const { signal } = this.#events;
+      const out = controls?.querySelector<HTMLButtonElement>('[data-zoom="-1"]');
+      const into = controls?.querySelector<HTMLButtonElement>('[data-zoom="1"]');
+      const inset = 15;
+
+      const resize = () => {
+        const document = frame.contentDocument;
+        const mount = document?.querySelector<HTMLElement>('#main_div');
+        if (!mount) {
+          const status = document?.querySelector<HTMLElement>('.status');
+          if (status) frame.style.height = `${Math.ceil(status.getBoundingClientRect().bottom + inset)}px`;
+          return;
+        }
+        if (!mount.querySelector('svg, canvas:not([hidden])')) return;
+        const width = mount.offsetWidth;
+        const height = mount.offsetHeight;
+        if (!width || !height) return;
+
+        if (controls) controls.hidden = false;
+        const availableWidth = Math.max(1, frame.clientWidth - inset * 2);
+        const availableHeight = Math.max(1, window.innerHeight - (controls?.offsetHeight ?? 0) - inset * 3);
+        const maxScale = availableWidth / width;
+        const fit = Math.min(1, maxScale, availableHeight / height);
+        const scale = Math.min(fit * this.#zoom, maxScale);
+        mount.style.setProperty('--calculator-scale', String(scale));
+        frame.style.height = `${Math.ceil(height * scale + inset * 2)}px`;
+        if (out) out.disabled = this.#zoom <= .6;
+        if (into) into.disabled = this.#zoom >= 2 || scale >= maxScale - .005;
+      };
+
+      const schedule = () => {
+        if (this.#update !== undefined) return;
+        this.#update = requestAnimationFrame(() => {
+          this.#update = undefined;
+          resize();
+        });
+      };
+
+      const observeFrame = () => {
+        this.#frameObserver?.disconnect();
+        const content = frame.contentDocument?.querySelector('#main_div');
+        if (content) {
+          this.#frameObserver = new ResizeObserver(schedule);
+          this.#frameObserver.observe(content);
+        }
+        schedule();
+      };
+      frame.addEventListener('load', observeFrame, { signal });
+      window.addEventListener('resize', schedule, { signal });
+      this.#containerObserver = new ResizeObserver(schedule);
+      this.#containerObserver.observe(this);
+      controls?.addEventListener('click', (event) => {
+        if (!(event.target instanceof HTMLButtonElement)) return;
+        const step = Number(event.target.dataset.zoom);
+        this.#zoom = step === 0 ? 1 : Math.max(.6, Math.min(2, Math.round((this.#zoom + step * .2) * 10) / 10));
+        schedule();
+      }, { signal });
+      observeFrame();
+    }
+
+    disconnectedCallback() {
+      this.#events?.abort();
+      this.#frameObserver?.disconnect();
+      this.#containerObserver?.disconnect();
+      if (this.#update !== undefined) cancelAnimationFrame(this.#update);
+      this.#update = undefined;
+    }
+  }
+  customElements.define('calculator-view', CalculatorView);
+</script>
 
 <style>
-  .calculator-frame { display: block; width: 100%; max-width: 100%; border: 0; margin: 0 auto; background: transparent; }
-  .emulator { max-width: 470px; }
-  @media (max-width: 420px) {
-    .emulator { height: 650px; }
-  }
+  calculator-view { display: block; width: 100%; margin-inline: auto; }
+  .calculator-frame { display: block; width: 100%; border: 0; background: transparent; }
+  .emulator { max-width: 550px; }
+  calculator-view:not(.emulator) .calculator-frame { height: min(650px, calc(100svh - 30px)); }
+  .calculator-controls:not([hidden]) { display: flex; justify-content: center; gap: 15px; }
+  button { min-width: 44px; min-height: 44px; padding: 4px 12px; border: 1px solid #cfdbe9; border-radius: 6px; background: #fff; color: #172352; font: inherit; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: default; }
 </style>
