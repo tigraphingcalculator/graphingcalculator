@@ -1,0 +1,37 @@
+---
+const code = '<iframe src="https://tigraphingcalculator.com/ti-84-calc/" title="TI-84 Graphing Calculator" style="width:100%;height:850px;border:0" loading="lazy"></iframe>';
+---
+<embed-copy>
+  <label for="ti84-embed-code">Copy TI 84 Graphing Calculator Embed Code</label>
+  <input id="ti84-embed-code" type="text" readonly value={code} />
+  <button type="button">Copy</button>
+  <span role="status"></span>
+</embed-copy>
+
+<script>
+  class EmbedCopy extends HTMLElement {
+    connectedCallback() {
+      const button = this.querySelector('button');
+      const input = this.querySelector('input');
+      const status = this.querySelector('[role="status"]');
+      button?.addEventListener('click', async () => {
+        if (!input || !status) return;
+        try {
+          await navigator.clipboard.writeText(input.value);
+          status.textContent = 'Embed code copied.';
+        } catch {
+          input.select();
+          status.textContent = 'Embed code selected. Copy it to your clipboard.';
+        }
+      });
+    }
+  }
+  customElements.define('embed-copy', EmbedCopy);
+</script>
+
+<style>
+  embed-copy { display: flex; gap: 15px; flex-wrap: wrap; align-items: center; margin-block: 15px; }
+  label { flex-basis: 100%; font-weight: 600; }
+  input { flex: 1 1 200px; min-width: 0; padding: 10px; }
+  button { font: inherit; cursor: pointer; padding: 8px 15px; background: #172352; color: white; border: 0; border-radius: 6px; }
+</style>

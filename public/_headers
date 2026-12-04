@@ -1,0 +1,10 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Content-Security-Policy: object-src 'none'; base-uri 'self'
+  X-Frame-Options: SAMEORIGIN
+/ti-84-calc/
+  ! X-Frame-Options
+/tools/frame/ti84/
+  ! X-Frame-Options

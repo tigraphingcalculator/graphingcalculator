@@ -1,0 +1,24 @@
+---
+import Calculator from './Calculator.astro';
+import Site from '../layouts/Site.astro';
+import { guides } from '../lib/content';
+
+interface Props { ti84?: boolean }
+const { ti84 = false } = Astro.props;
+const title = ti84 ? 'TI 84 Guide - TI 84 Plus & TI 84 Plus CE' : 'Blog';
+---
+<Site title={`${title} | TI Graphing Calculator`} description="Browse TI-84 calculator guides and step-by-step graphing tutorials.">
+  <section class="content-shell">
+    <h1>{title}</h1>
+    {ti84 && <Calculator kind="ti84" />}
+    <ul class="guide-list">
+      {guides.map((guide) => <li><a href={guide.route}>{guide.title}</a><p>{guide.description}</p></li>)}
+    </ul>
+  </section>
+</Site>
+
+<style>
+  .guide-list { display: grid; gap: 15px; padding-inline-start: 20px; }
+  .guide-list li { padding-block: 8px; }
+  .guide-list p { margin: 0; }
+</style>

@@ -1,0 +1,84 @@
+---
+import '@fontsource/poppins/latin-400.css';
+import '@fontsource/poppins/latin-600.css';
+import '@fontsource/poppins/latin-700.css';
+import '@fontsource/rajdhani/latin-700.css';
+import '../styles/site.css';
+
+interface Props {
+  title: string;
+  description: string;
+  image?: string;
+  compact?: boolean;
+}
+
+const { title, description, image, compact = false } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const links = [
+  ['Home', '/'], ['TI-84 Guide', '/ti-84-guide/'], ['TI 30', '/ti-30-calculator/'],
+  ['Graphing Calculator', '/graphing-calculator/'], ['Blog', '/blog/'],
+] as const;
+const footerLinks = [
+  ['About US', '/about-us/'], ['Contact Us', '/contact-us/'],
+  ['Privacy Policy', '/privacy-policy/'], ['Terms and Conditions', '/terms-and-conditions/'],
+  ['Disclaimer', '/disclaimer/'],
+] as const;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {import.meta.env.PUBLIC_PREVIEW_NOINDEX === 'true' && <meta name="robots" content="noindex, follow" />}
+    <link rel="canonical" href={canonical} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    {image && <meta property="og:image" content={new URL(image, Astro.site)} />}
+    <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
+    <slot name="head" />
+  </head>
+  <body>
+    {!compact && (
+      <a class="skip-link" href="#main-content">Skip to content</a>
+      <header class="site-header">
+        <div class="header-inner">
+          <a class="brand" href="/" aria-label="TI Graphing Calculator home">
+            <img src="/wp-content/uploads/2025/09/logo.webp" alt="TI Graphing Calculator" width="206" height="74" />
+          </a>
+          <nav class="desktop-nav" aria-label="Primary">
+            {links.map(([label, href]) => <a href={href} aria-current={canonical.pathname === href ? 'page' : undefined}>{label}</a>)}
+          </nav>
+          <details class="mobile-nav">
+            <summary aria-label="Open site menu"><span aria-hidden="true">☰</span></summary>
+            <nav aria-label="Mobile primary">
+              {links.map(([label, href]) => <a href={href} aria-current={canonical.pathname === href ? 'page' : undefined}>{label}</a>)}
+            </nav>
+          </details>
+        </div>
+      </header>
+    )}
+    <main id="main-content"><slot /></main>
+    {!compact && (
+      <footer class="site-footer">
+        <div class="footer-inner">
+          <section>
+            <h2>TI Graphing Calculator</h2>
+            <p>TI Graphing Calculator provides easy access to powerful TI-84, TI-30, and graphing calculators directly in your browser. Whether you’re solving equations, plotting graphs, or checking homework, our tools are designed to be simple, fast, and reliable. Use them anytime, anywhere, without the need for downloads or installations.</p>
+          </section>
+          <nav aria-label="Quick links">
+            <h2>Quick Links</h2>
+            {links.slice(1).map(([label, href]) => <a href={href}>{label}</a>)}
+          </nav>
+          <nav aria-label="Site information">
+            {footerLinks.map(([label, href]) => <a href={href}>{label}</a>)}
+          </nav>
+        </div>
+        <div class="copyright">© {new Date().getFullYear()} TI Graphing Calculator</div>
+      </footer>
+    )}
+  </body>
+</html>

@@ -1,0 +1,107 @@
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { statSync } from 'node:fs';
+import { load } from 'cheerio/slim';
+
+const backup = resolve('../wordpress-extracted');
+const restore = resolve('../.wp-restore');
+const domain = 'https://tigraphingcalculator.com';
+const read = (name) => readFileSync(resolve(backup, name), 'utf8');
+const write = (file, value) => {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, value);
+};
+const copy = (source, destination) => {
+  mkdirSync(dirname(destination), { recursive: true });
+  cpSync(source, destination, { recursive: true });
+};
+const sqlRows = (table) => read('database.sql').split(/\r?\n/)
+  .filter((line) => line.startsWith('INSERT INTO `SERVMASK_PREFIX_' + table + '` VALUES '))
+  .map((line) => [...line.slice(line.indexOf('VALUES (') + 8).matchAll(/'((?:\\.|[^'\\])*)'|\bNULL\b/g)]
+    .map((match) => match[1]?.replace(/\\(.)/g, (_, char) => ({ n: '\n', r: '\r', t: '\t', 0: '\0', Z: '\x1a', b: '\b' })[char] ?? char)));
+
+const meta = new Map();
+for (const [, id, key, value] of sqlRows('postmeta')) {
+  if (key?.startsWith('rank_math_')) meta.set(id + ':' + key, value);
+}
+const source = load(readFileSync(resolve(restore, 'home-reference.html'), 'utf8'));
+const originalHome = source('article#post-956 .entry-content');
+if (!originalHome.length) throw new Error('Missing rendered homepage body');
+originalHome.find('#main_div').replaceWith('[[calculator:ti84]]');
+originalHome.find('.kb-row-layout-id956_abfcdd-44').addClass('calculator-hero');
+const homepageCss = ['kadence-blocks-global-variables-inline-css', 'kadence_blocks_css-inline-css', 'kadence-blocks-advancedheading-inline-css']
+  .map((id) => source('#' + id).text()).join('\n');
+write('public/legacy/home.css', homepageCss.replace(/[ \t]+$/gm, ''));
+const blockTypes = ['rowlayout', 'column', 'image', 'iconlist', 'table', 'accordion', 'advancedheading'];
+for (const type of blockTypes) {
+  copy(resolve(backup, 'plugins/kadence-blocks/dist/style-blocks-' + type + '.css'), 'public/legacy/' + type + '.css');
+}
+const badge = '[[embed-copy]]';
+const contact = '[[contact-form]]';
+function clean(markup, id) {
+  const $ = load(markup, {}, false);
+  $('script, iframe, object, embed, form, meta, link').remove();
+  $('*').each((_, element) => {
+    for (const [key,value] of Object.entries(element.attribs ?? {})) {
+      if (/^on/i.test(key) || (/^(href|src|action)$/i.test(key) && /^\s*javascript:/i.test(value))) $(element).removeAttr(key);
+      if (['href','src','srcset','data-src','data-srcset'].includes(key)) {
+        let rewritten = value.replaceAll('http://127.0.0.1:9400', '').replaceAll(domain + '/', '/');
+        if (rewritten === '/ti-84-calculator/') rewritten = '/';
+        if (rewritten === '/ti-84/') rewritten = '/ti-84-guide/';
+        $(element).attr(key, rewritten);
+      }
+    }
+  });
+  if (id === '956') {
+    const copyButton = $('button').filter((_, e) => $(e).text().trim() === 'Copy').first();
+    const input = $('input').first();
+    if (copyButton.length && input.length) { input.replaceWith(badge); copyButton.remove(); }
+    else $('input').remove();
+  }
+  $('.kt-accordion-panel').each((_, e) => $(e).removeAttr('hidden').removeAttr('style').attr('class', 'faq-answer'));
+  $('.kt-blocks-accordion-header').each((_, e) => $(e).replaceWith('<h3>' + $(e).text() + '</h3>'));
+  return $.html();
+}
+function convertBlocks(markup) {
+  const rowStack = [];
+  return markup
+    .replace(/<!-- (\/?wp:kadence\/rowlayout)(?: (\{.*?\}))? -->/g, (_match, tag, json) => {
+      if (tag.startsWith('/')) return rowStack.pop() ? '</div>' : '';
+      const settings = json ? JSON.parse(json) : {};
+      const columns = settings.colLayout === 'row' ? 1 : Math.max(1, Math.min(6, settings.columns || 1));
+      rowStack.push(true);
+      return '<div class="legacy-row" style="--columns:' + columns + '">';
+    })
+    .replace(/<!-- wp:kadence\/advanced-form\b[\s\S]*?-->(?:[\s\S]*?<!-- \/wp:kadence\/advanced-form -->)?/g, contact)
+    .replace(/\[(ti84_calculator|ti30_calculator|graph_calculator)\]/g, (_, tool) => '[[calculator:' + ({ti84_calculator:'ti84',ti30_calculator:'ti30',graph_calculator:'graph'})[tool] + ']]')
+    .replace(/<!-- \/?wp:[\s\S]*?-->/g, '');
+}
+const records = sqlRows('posts').filter((row) => row[7] === 'publish' && ['post', 'page'].includes(row[20])).map((row) => {
+  const [id,,,, content, title, excerpt,,,,,slug] = row;
+  const route = id === '956' ? '/' : '/' + slug + '/';
+  const html = clean(id === '956' ? originalHome.html() ?? '' : convertBlocks(content), id);
+  const body = load(html, {}, false);
+  const description = meta.get(id + ':rank_math_description') || excerpt ||
+    body('p').map((_, el) => body(el).text().trim()).get().find((p) => p.length > 65)?.slice(0, 155) ||
+    'Explore ' + title + ' on TI Graphing Calculator.';
+  const seoTitle = meta.get(id + ':rank_math_title');
+  const image = body('img').first().attr('src');
+  const record = { id, title, route, type: row[20], description: description.replace(/%[^%]+%/g, '').trim(),
+    seoTitle: seoTitle?.includes('%') ? title + ' | TI Graphing Calculator' : seoTitle || title + ' | TI Graphing Calculator', image, html };
+  return record;
+});
+write('src/content/pages.json', JSON.stringify(records, null, 2) + '\n');
+mkdirSync('public/wp-content', { recursive: true });
+cpSync(resolve(backup, 'uploads'), 'public/wp-content/uploads', {
+  recursive: true,
+  filter: (file) => statSync(file).isDirectory() || /\.(?:avif|gif|ico|jpe?g|png|svg|webp)$/i.test(file),
+});
+const vendor = 'public/calculator-vendor';
+copy(resolve(backup, 'plugins/ti84-calculator/assets'), vendor);
+const core = resolve(restore, 'core/wordpress/wp-includes/js/jquery');
+for (const script of ['jquery.min.js', 'ui/core.min.js', 'ui/mouse.min.js', 'ui/draggable.min.js']) {
+  const source = resolve(core, script);
+  if (!existsSync(source)) throw new Error('Missing ' + source);
+  copy(source, vendor + '/' + script.replace('ui/', 'jquery-ui-'));
+}
+console.log('Imported ' + records.length + ' published pages and posts from the backup.');

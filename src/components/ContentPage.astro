@@ -1,0 +1,35 @@
+---
+import Calculator from './Calculator.astro';
+import ContactForm from './ContactForm.astro';
+import EmbedCopy from './EmbedCopy.astro';
+import RelatedGuides from './RelatedGuides.astro';
+import Site from '../layouts/Site.astro';
+import type { ContentPage } from '../lib/content';
+import type { CalculatorKind } from '../lib/calculators';
+
+interface Props { page: ContentPage }
+const { page } = Astro.props;
+const home = page.route === '/';
+const embed = page.route === '/ti-84-calc/';
+const split = page.html.split(/(\[\[(?:calculator:(?:ti84|ti30|graph)|embed-copy|contact-form)\]\])/);
+const hasEmbedCopy = page.html.includes('[[embed-copy]]');
+---
+<Site title={page.seoTitle} description={page.description} image={page.image} compact={embed}>
+  <Fragment slot="head">
+    {home && ['rowlayout', 'column', 'image', 'iconlist', 'table', 'accordion', 'advancedheading', 'home'].map((type) =>
+      <link rel="stylesheet" href={`/legacy/${type}.css`} />
+    )}
+  </Fragment>
+  <article class:list={['content-shell', { home, 'embed-page': embed }]}>
+    {!/<h1[\s>]/i.test(page.html) && <h1>{page.title}</h1>}
+    {split.map((fragment) => {
+      const tool = /^\[\[calculator:(ti84|ti30|graph)\]\]$/.exec(fragment);
+      if (tool) return <Calculator kind={tool[1] as CalculatorKind} eager />;
+      if (fragment === '[[embed-copy]]') return <EmbedCopy />;
+      if (fragment === '[[contact-form]]') return <ContactForm />;
+      return <Fragment set:html={fragment} />;
+    })}
+    {home && !hasEmbedCopy && <EmbedCopy />}
+    {page.type === 'post' && <RelatedGuides page={page} />}
+  </article>
+</Site>

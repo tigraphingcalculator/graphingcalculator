@@ -1,0 +1,61 @@
+---
+import { guides } from '../lib/content';
+import type { ContentPage } from '../lib/content';
+
+interface Props { page: ContentPage }
+const { page } = Astro.props;
+const words = new Set(page.title.toLowerCase().match(/[a-z0-9]{4,}/g));
+const related = guides.filter((guide) => guide.route !== page.route)
+  .map((guide) => ({
+    guide,
+    overlap: (guide.title.toLowerCase().match(/[a-z0-9]{4,}/g) ?? [])
+      .filter((word) => words.has(word)).length,
+  }))
+  .filter(({ overlap }) => overlap > 0)
+  .sort((a, b) => b.overlap - a.overlap)
+  .slice(0, 4);
+---
+{related.length > 0 && (
+  <related-guides class="related-guides">
+    <h2>Related calculator guides</h2>
+    <ul>
+      {related.map(({ guide }) => <li><a href={guide.route}>{guide.title}</a></li>)}
+    </ul>
+    <div class="controls" hidden>
+      <button type="button" data-direction="-1" aria-label="Previous guide">←</button>
+      <button type="button" data-direction="1" aria-label="Next guide">→</button>
+    </div>
+  </related-guides>
+)}
+
+<script>
+  class RelatedGuides extends HTMLElement {
+    connectedCallback() {
+      const list = this.querySelector('ul');
+      const controls = this.querySelector<HTMLElement>('.controls');
+      if (!list || !controls) return;
+      const observer = new ResizeObserver(() => {
+        controls.hidden = list.scrollWidth <= list.clientWidth;
+      });
+      observer.observe(list);
+      this.addEventListener('click', (event) => {
+        const button = (event.target as HTMLElement).closest('button[data-direction]');
+        if (!(button instanceof HTMLButtonElement)) return;
+        const first = list.firstElementChild?.getBoundingClientRect().width ?? list.clientWidth;
+        list.scrollBy({
+          left: (first + 15) * Number(button.dataset.direction),
+          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+        });
+      });
+    }
+  }
+  customElements.define('related-guides', RelatedGuides);
+</script>
+
+<style>
+  .related-guides { display: block; margin-block: 30px; }
+  ul { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; list-style: none; gap: 15px; margin: 0; padding: 6px; }
+  li { flex: 0 0 min(80%, 260px); scroll-snap-align: start; padding: 15px; border: 1px solid #cfdbe9; border-radius: 8px; }
+  .controls:not([hidden]) { display: flex; justify-content: flex-end; gap: 15px; margin-top: 15px; }
+  button { min-width: 44px; min-height: 44px; cursor: pointer; border: 1px solid #172352; border-radius: 6px; background: white; color: #172352; }
+</style>

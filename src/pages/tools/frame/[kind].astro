@@ -1,0 +1,75 @@
+---
+import { calculators, type CalculatorKind } from '../../../lib/calculators';
+import { existsSync } from 'node:fs';
+
+export function getStaticPaths() {
+  return (Object.keys(calculators) as CalculatorKind[]).map((kind) => ({ params: { kind }, props: { kind } }));
+}
+
+const { kind } = Astro.props;
+const tool = calculators[kind];
+const graph = kind === 'graph';
+const ti84 = kind === 'ti84';
+const core = ti84 ? 'ti84mv-min.js' : 'ti30mv-min.js';
+const loader = ti84 ? 'calc-ti84.js' : 'calc-ti30.js';
+const vendor = '/calculator-vendor/';
+const assetsReady = existsSync(`public/calculator-vendor/${core}`);
+const desmosKey = import.meta.env.PUBLIC_DESMOS_API_KEY;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, follow" />
+    <title>{tool.title}</title>
+    {!graph && assetsReady && <link rel="stylesheet" href={`${vendor}style.css`} />}
+  </head>
+  <body class:list={[{ emulator: !graph }]}>
+    {graph && desmosKey ? (
+      <div id="calculatorDiv" data-calculator="GRAPH"></div>
+      <script is:inline src={`https://www.desmos.com/api/v1.11/calculator.js?apiKey=${encodeURIComponent(desmosKey)}`}></script>
+      <script is:inline src="/calculator-vendor/calc-graph.js"></script>
+    ) : !graph && assetsReady ? (
+      <div id="main_div">
+        <div id="calculatorDiv" data-calculator={ti84 ? 'TI84' : 'TI30'}></div>
+        {ti84 && <canvas id="calculatorScreen" width="320" height="240" hidden></canvas>}
+      </div>
+      <script is:inline define:vars={{ vendor }}>
+        window.TI84CalcSettings = { pluginUrl: vendor };
+        window.TI30CalcSettings = { pluginUrl: vendor };
+      </script>
+      <script is:inline src={`${vendor}jquery.min.js`}></script>
+      <script is:inline src={`${vendor}jquery-ui-core.min.js`}></script>
+      <script is:inline src={`${vendor}jquery-ui-mouse.min.js`}></script>
+      <script is:inline src={`${vendor}jquery-ui-draggable.min.js`}></script>
+      <script is:inline src={`${vendor}${core}`}></script>
+      <script is:inline src={`${vendor}${loader}`}></script>
+    ) : (
+      <p class="status">The calculator is unavailable in this preview.</p>
+    )}
+  </body>
+</html>
+
+<style is:global>
+  html, body { margin: 0; background: transparent !important; }
+  body { padding: 0 !important; }
+  #main_div { margin: 20px auto; padding: 16px; max-width: 100%; box-sizing: border-box; }
+  .emulator #calculatorDiv {
+    box-sizing: content-box;
+    position: relative;
+    width: max-content;
+    max-width: 100%;
+    margin: auto;
+    border: 4px solid transparent;
+    border-radius: 12px;
+    background: linear-gradient(270deg, #fcb900, #2b6cb0, #00ff66, violet) border-box;
+    background-size: 400% 100%;
+    box-shadow: 0 0 28px rgb(255 255 255 / 65%);
+    animation: calculator-border 8s ease infinite;
+  }
+  .emulator #calculatorDiv > * { border-radius: 8px; }
+  .status { margin: 15px; padding: 15px; border-radius: 8px; background: #fff; color: #172352; font: 1rem system-ui; }
+  @keyframes calculator-border { 50% { background-position: 100% 50%; } }
+  @media (prefers-reduced-motion: reduce) { .emulator #calculatorDiv { animation: none; } }
+</style>

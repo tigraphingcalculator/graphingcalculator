@@ -1,0 +1,26 @@
+---
+import { calculators, type CalculatorKind } from '../lib/calculators';
+
+interface Props {
+  kind: CalculatorKind;
+  eager?: boolean;
+}
+
+const { kind, eager = false } = Astro.props;
+const tool = calculators[kind];
+---
+<iframe
+  class:list={['calculator-frame', { emulator: kind !== 'graph' }]}
+  title={tool.title}
+  src={`/tools/frame/${kind}/`}
+  height={tool.height}
+  loading={eager ? 'eager' : 'lazy'}
+></iframe>
+
+<style>
+  .calculator-frame { display: block; width: 100%; max-width: 100%; border: 0; margin: 0 auto; background: transparent; }
+  .emulator { max-width: 470px; }
+  @media (max-width: 420px) {
+    .emulator { height: 650px; }
+  }
+</style>

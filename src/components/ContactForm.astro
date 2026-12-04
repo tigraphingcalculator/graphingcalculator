@@ -1,0 +1,17 @@
+---
+const endpoint = import.meta.env.PUBLIC_CONTACT_FORM_ACTION;
+---
+{endpoint ? (
+  <form method="post" action={endpoint} class="contact-form">
+    <label>Name <input name="name" autocomplete="name" required maxlength="120" /></label>
+    <label>Email <input name="email" type="email" autocomplete="email" required maxlength="254" /></label>
+    <label>Message <textarea name="message" rows="6" required maxlength="5000"></textarea></label>
+    <button type="submit">Send A Message</button>
+  </form>
+) : <p>Use the email address above to send a message.</p>}
+
+<style>
+  .contact-form, label { display: grid; gap: 15px; }
+  input, textarea, button { font: inherit; padding: 10px; }
+  button { justify-self: start; background: #172352; border: 0; border-radius: 6px; color: white; cursor: pointer; }
+</style>

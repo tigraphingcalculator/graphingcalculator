@@ -1,0 +1,8 @@
+---
+import ContentPage from '../components/ContentPage.astro';
+import { pages } from '../lib/content';
+
+const page = pages.find(({ route }) => route === '/');
+if (!page) throw new Error('The homepage is missing from the migrated content.');
+---
+<ContentPage page={page} />
