@@ -9,8 +9,16 @@ const { ti84 = false } = Astro.props;
 const title = ti84 ? 'TI 84 Guide - TI 84 Plus & TI 84 Plus CE' : 'Blog';
 const metadata = ti84 ? seo.guide : seo.blog;
 const entries = ti84 ? guides.filter(({ route }) => !/ti-30|online-graphing/.test(route)) : guides;
+const contents = {
+  '@type': 'ItemList',
+  '@id': new URL(Astro.url.pathname, Astro.site).href + '#guides',
+  name: title,
+  itemListElement: entries.map((entry, index) => ({
+    '@type': 'ListItem', position: index + 1, name: entry.title, url: new URL(entry.route, Astro.site).href,
+  })),
+};
 ---
-<Site title={metadata.seoTitle} description={metadata.description}>
+<Site title={metadata.seoTitle} name={title} description={metadata.description} pageType="CollectionPage" schemaNodes={[contents]}>
   <section class="content-shell">
     <h1>{title}</h1>
     {ti84 && <Calculator kind="ti84" />}

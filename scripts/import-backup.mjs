@@ -71,7 +71,20 @@ function convertBlocks(markup) {
       const settings = json ? JSON.parse(json) : {};
       const columns = settings.colLayout === 'row' ? 1 : Math.max(1, Math.min(6, settings.columns || 1));
       rowStack.push(true);
-      return '<div class="legacy-row" style="--columns:' + columns + '">';
+      const layout = ['first-row', 'last-row'].includes(settings.colLayout) && columns === 3 ? settings.colLayout : '';
+      return '<div class="legacy-row" data-layout="' + layout + '" style="--columns:' + (layout ? 2 : columns) + '">';
+    })
+    .replace(/<!-- wp:kadence\/table(?: (\{.*?\}))? -->[\s\S]*?<!-- \/wp:kadence\/table -->/g, (table, json) => {
+      const header = json && JSON.parse(json).isFirstRowHeader;
+      const rows = [...table.matchAll(/<!-- wp:kadence\/table-row(?: \{.*?\})? -->([\s\S]*?)<!-- \/wp:kadence\/table-row -->/g)];
+      const markup = rows.map(([, row], index) => {
+        const tag = index === 0 && header ? 'th' : 'td';
+        const scope = tag === 'th' ? ' scope="col"' : '';
+        const cells = [...row.matchAll(/<!-- wp:kadence\/table-data(?: \{.*?\})? -->([\s\S]*?)<!-- \/wp:kadence\/table-data -->/g)];
+        return '<tr>' + cells.map(([, text]) => '<' + tag + scope + '>' + text + '</' + tag + '>').join('') + '</tr>';
+      });
+      return rows.length ? '<div class="comparison-table" role="region" aria-label="Comparison table" tabindex="0"><table>' +
+        (header ? '<thead>' + markup.shift() + '</thead>' : '') + '<tbody>' + markup.join('') + '</tbody></table></div>' : table;
     })
     .replace(/<!-- wp:kadence\/advanced-form\b[\s\S]*?-->(?:[\s\S]*?<!-- \/wp:kadence\/advanced-form -->)?/g, contact)
     .replace(/\[(ti84_calculator|ti30_calculator|graph_calculator)\]/g, (_, tool) => '[[calculator:' + ({ti84_calculator:'ti84',ti30_calculator:'ti30',graph_calculator:'graph'})[tool] + ']]')

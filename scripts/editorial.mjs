@@ -138,6 +138,37 @@ export function pageSeo(route, title, description) {
 
 export function applyEditorial(record) {
   const $ = load(record.html, {}, false);
+  $('.legacy-row > .wp-block-kadence-column').each((_, element) => {
+    if (!$(element).text().trim() && !$(element).find('img, table, input, button, svg').length) $(element).remove();
+  });
+  $('.legacy-row').each((_, row) => {
+    if ($(row).children().length === 1) $(row).attr('style', '--columns:1');
+  });
+  if (record.route === '/graphing-calculator/') {
+    $('.legacy-row').attr('data-layout', '').attr('style', '--columns:1');
+    $('h1').first().text('Online Graphing Calculator');
+    $('h2,h3,p,li').each((_, element) => {
+      const entry = $(element);
+      const text = entry.text().trim();
+      if (text === 'What Is an Graphing Calculator Online ?') entry.text('What is an online graphing calculator?');
+      if (text.startsWith('With graphing calculator you can really see')) entry.text('Enter a function of x to see its graph. Use the numbered axes and viewing window to read coordinates, then zoom in to inspect an intercept.');
+      if (text.startsWith('Drinking a simple line')) entry.text('Start with a line such as y = 2x + 1, or try y = x^2 and y = sin(x).');
+      if (/^(Multiple functions:|Multiple graphs at once:)/i.test(text)) entry.text('Compare functions by plotting them one at a time in the same viewing window.');
+      if (/^(Interactive features include pan|Interactive tools:)/i.test(text)) entry.text('Use the zoom controls to inspect the curve, and Reset to return to the original window.');
+      if (text === 'Table 1: Online vs Handheld Graphing Calc') entry.text('Online vs. handheld graphing calculators');
+      if (text.startsWith('Start your favorite calculator')) entry.text('Start with the Equation field above. Type an expression in x, such as x^2 - 4.');
+      if (text.startsWith('To navigate the graph')) entry.text('Use Zoom in and Zoom out to change the visible range. The numbered axes update as you zoom.');
+      if (text.startsWith('Best Free Graphing Display Calculator Online Tools')) entry.text('Other online graphing tools');
+      if (text.startsWith('Does a grading calculator')) entry.text('Does this graphing calculator solve equations automatically?');
+      if (text.startsWith('Does a diagonal calculator')) entry.text('Does the graphing calculator work on mobile?');
+    });
+    $('.wp-block-kadence-pane').each((_, pane) => {
+      const question = $(pane).find('.kt-accordion-header-wrap').text().trim();
+      if (question === 'Does this graphing calculator solve equations automatically?') {
+        $(pane).find('.faq-answer').first().html('<p>The built-in plotter draws one function at a time. To estimate a root, look for an x-axis crossing and zoom in. Use the <a href="/find-zero-of-a-function/">TI-84 zero function guide</a> when you need a numerical estimate from the calculator.</p>');
+      }
+    });
+  }
   $('img').each((_, element) => {
     const image = $(element);
     const source = image.attr('src') ?? '';
@@ -154,5 +185,10 @@ export function applyEditorial(record) {
   const draft = drafts[record.id];
   const plainTitle = load(draft?.[1] || record.title).text();
   const text = draft?.[2] || record.description;
-  return { ...record, title: plainTitle, ...pageSeo(record.route, plainTitle, text), html: $.html() };
+  const faq = $('.wp-block-kadence-pane').toArray().flatMap((pane) => {
+    const question = $(pane).find('.kt-accordion-header-wrap').first().text().trim();
+    const answer = $(pane).find('.faq-answer, .kt-accordion-panel').first().text().replace(/\s+/g, ' ').trim();
+    return question && answer ? [{ question, answer }] : [];
+  });
+  return { ...record, title: plainTitle, ...pageSeo(record.route, plainTitle, text), html: $.html(), ...(faq.length ? { faq } : {}) };
 }

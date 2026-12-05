@@ -68,15 +68,18 @@ test('graphing page contains its calculator and canonical route', async ({ page 
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Graphing Calculator');
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://tigraphingcalculator.com/graphing-calculator/');
   const frame = page.frameLocator('iframe[title="Graphing Calculator"]');
-  const equation = frame.getByRole('textbox', { name: 'Equation' });
+  const equation = page.getByRole('textbox', { name: 'Equation' });
   if (await equation.count()) {
-    await expect(frame.locator('[data-curve]')).toHaveAttribute('d', /M.+L/);
+    await expect(page.locator('[data-curve]')).toHaveAttribute('d', /M.+L/);
+    await expect(page.locator('[data-axis-values] text').first()).toHaveText('-8');
+    await expect(page.locator('graph-plot [role=status]')).toHaveText(/Window: x and y from -10 to 10/);
+    await expect(page.locator('.comparison-table table thead th')).toHaveCount(3);
     await equation.fill('sin(x)');
-    await frame.getByRole('button', { name: 'Plot' }).click();
-    await expect(frame.getByRole('status')).toContainText('Plotted');
+    await page.getByRole('button', { name: 'Plot' }).click();
+    await expect(page.locator('graph-plot [role=status]')).toContainText('Window');
     await equation.fill('x@2');
-    await frame.getByRole('button', { name: 'Plot' }).click();
-    await expect(frame.getByRole('status')).toContainText('supported math operators');
+    await page.getByRole('button', { name: 'Plot' }).click();
+    await expect(page.locator('graph-plot [role=status]')).toContainText('supported math operators');
   } else await expect(frame.locator('.dcg-calculator-api-container')).toBeVisible({ timeout: 20_000 });
 });
 

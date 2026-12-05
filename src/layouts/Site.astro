@@ -4,6 +4,7 @@ import '@fontsource/poppins/latin-600.css';
 import '@fontsource/poppins/latin-700.css';
 import '@fontsource/rajdhani/latin-700.css';
 import '../styles/site.css';
+import type { SchemaNode } from '../lib/schema';
 
 interface Props {
   title: string;
@@ -11,21 +12,42 @@ interface Props {
   image?: string;
   compact?: boolean;
   article?: boolean;
+  name?: string;
+  schemaNodes?: SchemaNode[];
+  pageType?: 'CollectionPage' | 'AboutPage' | 'ContactPage';
+  noindex?: boolean;
 }
 
-const { title, description, compact = false, article = false } = Astro.props;
+const { title, description, name = title, compact = false, article = false, schemaNodes = [], pageType = 'WebPage', noindex = false } = Astro.props;
 const image = Astro.props.image ?? '/wp-content/uploads/2025/10/ti-graphing-calculator-social-cover.webp';
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const socialImage = new URL(image, Astro.site).href;
-const schema = {
-  '@context': 'https://schema.org',
-  '@type': article ? 'Article' : canonical.pathname === '/' ? 'WebSite' : 'WebPage',
-  ...(article ? { headline: title } : { name: title }),
-  description,
-  url: canonical.href,
-  image: socialImage,
-  ...(article ? { mainEntityOfPage: canonical.href, publisher: { '@type': 'Organization', name: 'TI Graphing Calculator' } } : {}),
-};
+const home = new URL('/', Astro.site).href;
+const organization = home + '#organization';
+const website = home + '#website';
+const webpage = canonical.href + '#webpage';
+const trail = canonical.pathname === '/' || compact || noindex ? [] : [
+  { name: 'Home', url: home },
+  ...(article ? [{ name: 'Calculator Blog', url: new URL('/blog/', Astro.site).href }] : []),
+  { name, url: canonical.href },
+];
+const breadcrumb = canonical.href + '#breadcrumb';
+const app = schemaNodes.find((node) => node['@type'] === 'WebApplication');
+const mainEntity = article ? canonical.href + '#article' : app?.['@id'];
+const schema: SchemaNode[] = [
+  { '@type': 'Organization', '@id': organization, name: 'TI Graphing Calculator', url: home,
+    logo: new URL('/wp-content/uploads/2025/09/logo.webp', Astro.site).href },
+  { '@type': 'WebSite', '@id': website, name: 'TI Graphing Calculator', url: home, publisher: { '@id': organization }, inLanguage: 'en' },
+  { '@type': pageType, '@id': webpage, name, description, url: canonical.href, isPartOf: { '@id': website },
+    primaryImageOfPage: { '@type': 'ImageObject', contentUrl: socialImage }, inLanguage: 'en',
+    ...(trail.length ? { breadcrumb: { '@id': breadcrumb } } : {}),
+    ...(mainEntity ? { mainEntity: { '@id': mainEntity } } : {}) },
+  ...article ? [{ '@type': 'BlogPosting', '@id': canonical.href + '#article', headline: name, description, image: [socialImage],
+    mainEntityOfPage: { '@id': webpage }, publisher: { '@id': organization }, inLanguage: 'en' }] : [],
+  ...trail.length ? [{ '@type': 'BreadcrumbList', '@id': breadcrumb,
+    itemListElement: trail.map((item, index) => ({ '@type': 'ListItem', position: index + 1, name: item.name, item: item.url })) }] : [],
+  ...schemaNodes,
+];
 const links = [
   ['Home', '/'], ['TI-84 Guide', '/ti-84-guide/'], ['TI 30', '/ti-30-calculator/'],
   ['Graphing Calculator', '/graphing-calculator/'], ['Blog', '/blog/'],
@@ -43,7 +65,7 @@ const footerLinks = [
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    {import.meta.env.PUBLIC_PREVIEW_NOINDEX === 'true' && <meta name="robots" content="noindex, follow" />}
+    {(noindex || import.meta.env.PUBLIC_PREVIEW_NOINDEX === 'true') && <meta name="robots" content="noindex, follow" />}
     <link rel="canonical" href={canonical} />
     <meta property="og:type" content={article ? 'article' : 'website'} />
     <meta property="og:site_name" content="TI Graphing Calculator" />
@@ -53,7 +75,7 @@ const footerLinks = [
     <meta property="og:image" content={socialImage} />
     <meta property="og:image:alt" content={title} />
     <meta name="twitter:card" content="summary_large_image" />
-    <script type="application/ld+json" set:html={JSON.stringify(schema).replaceAll('<', '\\u003c')} />
+    {!noindex && <script type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', '@graph': schema }).replaceAll('<', '\\u003c')} />}
     <slot name="head" />
   </head>
   <body>
@@ -76,7 +98,12 @@ const footerLinks = [
         </div>
       </header>
     )}
-    <main id="main-content"><slot /></main>
+    <main id="main-content">
+      {trail.length > 0 && <nav class="breadcrumb" aria-label="Breadcrumb"><ol>{trail.map((item, index) =>
+        <li>{index === trail.length - 1 ? <span aria-current="page">{item.name}</span> : <a href={new URL(item.url).pathname}>{item.name}</a>}</li>
+      )}</ol></nav>}
+      <slot />
+    </main>
     {!compact && (
       <footer class="site-footer">
         <div class="footer-inner">

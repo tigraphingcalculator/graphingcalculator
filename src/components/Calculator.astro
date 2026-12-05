@@ -1,5 +1,6 @@
 ---
 import { calculators, type CalculatorKind } from '../lib/calculators';
+import GraphPlot from './GraphPlot.astro';
 
 interface Props {
   kind: CalculatorKind;
@@ -9,6 +10,7 @@ interface Props {
 const { kind, eager = false } = Astro.props;
 const tool = calculators[kind];
 ---
+{kind === 'graph' && !import.meta.env.PUBLIC_DESMOS_API_KEY ? <GraphPlot /> :
 <calculator-view class:list={[{ emulator: kind !== 'graph' }]}>
   {kind !== 'graph' && (
     <div class="calculator-controls" role="group" aria-label="Calculator zoom" hidden>
@@ -25,6 +27,7 @@ const tool = calculators[kind];
     loading={eager ? 'eager' : 'lazy'}
   ></iframe>
 </calculator-view>
+}
 
 <script>
   class CalculatorView extends HTMLElement {

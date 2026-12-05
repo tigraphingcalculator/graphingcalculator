@@ -9,6 +9,7 @@ export interface ContentPage {
   seoTitle: string;
   image?: string;
   html: string;
+  faq?: { question: string; answer: string }[];
 }
 
 export const pages: ContentPage[] = rawPages;

@@ -6,6 +6,7 @@ import RelatedGuides from './RelatedGuides.astro';
 import Site from '../layouts/Site.astro';
 import type { ContentPage } from '../lib/content';
 import type { CalculatorKind } from '../lib/calculators';
+import { calculatorSchema, type SchemaNode } from '../lib/schema';
 
 interface Props { page: ContentPage }
 const { page } = Astro.props;
@@ -27,14 +28,36 @@ const lessonLinks: Record<string, [string, string]> = {
   '/ti-84-plus-ce-keyboard/': ['/setting-up-calculator-modes-on-ti-84/', 'set angle units and number display'],
 };
 const lesson = lessonLinks[page.route];
+const origin = Astro.site!;
+const url = new URL(page.route, origin).href;
+const schemaNodes: SchemaNode[] = calculatorSchema(origin, page.route);
+const embedSteps = [
+  'Copy the calculator embed code.',
+  'Paste the code into a Custom HTML block or your page template.',
+  'Open the page on a phone and a computer and test calculator input.',
+];
+if (page.faq?.length) {
+  schemaNodes.push({
+    '@type': 'FAQPage', '@id': url + '#faq', isPartOf: { '@id': url + '#webpage' },
+    mainEntity: page.faq.map(({ question, answer }) => ({
+      '@type': 'Question', name: question,
+      acceptedAnswer: { '@type': 'Answer', text: answer },
+    })),
+  });
+}
+if (page.route === '/embed-ti-84-calculator/') {
+  schemaNodes.push({ '@type': 'HowTo', '@id': url + '#embed-instructions', name: page.title,
+    step: embedSteps.map((text) => ({ '@type': 'HowToStep', text })) });
+}
+const pageType = page.route === '/about-us/' ? 'AboutPage' : page.route === '/contact-us/' ? 'ContactPage' : undefined;
 ---
-<Site title={page.seoTitle} description={page.description} image={page.image} compact={embed} article={page.type === 'post'}>
+<Site title={page.seoTitle} name={page.title} description={page.description} image={page.image} compact={embed} article={page.type === 'post'} schemaNodes={schemaNodes} pageType={pageType}>
   <Fragment slot="head">
     {home && ['rowlayout', 'column', 'image', 'iconlist', 'table', 'accordion', 'advancedheading', 'home'].map((type) =>
       <link rel="stylesheet" href={`/legacy/${type}.css`} />
     )}
   </Fragment>
-  <article class:list={['content-shell', { home, 'embed-page': embed }]}>
+  <article class:list={['content-shell', { home, 'embed-page': embed, 'graphing-article': page.route === '/graphing-calculator/' }]}>
     {!/<h1[\s>]/i.test(page.html) && <h1>{page.title}</h1>}
     {split.map((fragment) => {
       const tool = /^\[\[calculator:(ti84|ti30|graph)\]\]$/.exec(fragment);
@@ -44,6 +67,12 @@ const lesson = lessonLinks[page.route];
       return <Fragment set:html={fragment} />;
     })}
     {home && !hasEmbedCopy && <EmbedCopy />}
+    {page.route === '/embed-ti-84-calculator/' && (
+      <section id="embed-instructions">
+        <h2>Embed steps</h2>
+        <ol>{embedSteps.map((step) => <li>{step}</li>)}</ol>
+      </section>
+    )}
     {home && <p>Learn the <a href="/setting-up-calculator-modes-on-ti-84/">TI-84 mode settings</a>, check <a href="/ti-84-plus-ce-calculator-errors/">common TI-84 errors</a>, or <a href="/embed-ti-84-calculator/">embed the calculator</a> on your site.</p>}
     {page.route === '/ti-30-calculator/' && (
       <section>

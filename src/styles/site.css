@@ -43,6 +43,16 @@ a { color: var(--global-palette1); text-underline-offset: .15em; }
 .calculator-hero p { font-size: .9rem; }
 .legacy-row { display: grid; grid-template-columns: repeat(var(--columns, 1), minmax(0, 1fr)); gap: var(--gap); margin-block: var(--gap); }
 .legacy-row > * { min-width: 0; }
+.legacy-row[data-layout="first-row"] > :first-child,
+.legacy-row[data-layout="last-row"] > :last-child { grid-column: 1 / -1; }
+.content-shell.graphing-article { max-width: 900px; }
+.breadcrumb { max-width: var(--global-content-width); margin: 15px auto; padding-inline: 15px; font-size: .875rem; }
+.breadcrumb ol { display: flex; flex-wrap: wrap; gap: 6px 12px; list-style: none; margin: 0; padding: 0; }
+.breadcrumb li + li::before { content: "›"; margin-inline-end: 12px; color: var(--global-palette5); }
+.graphing-article figure { margin: 15px auto; max-width: 430px; }
+.comparison-table { overflow-x: auto; margin-block: 15px; }
+.comparison-table th { background: var(--global-palette7); text-align: left; }
+.comparison-table :is(td, th) > p { margin: 0; }
 .content-shell table { border-collapse: collapse; width: 100%; }
 .content-shell td, .content-shell th { border: 1px solid var(--global-palette6); padding: 8px; }
 .content-shell .wp-block-table { overflow-x: auto; }
