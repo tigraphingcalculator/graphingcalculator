@@ -73,7 +73,9 @@ test('graphing page contains its calculator and canonical route', async ({ page 
     await expect(page.locator('[data-curve]')).toHaveAttribute('d', /M.+L/);
     await expect(page.locator('[data-axis-values] text').first()).toHaveText('-8');
     await expect(page.locator('graph-plot [role=status]')).toHaveText(/Window: x and y from -10 to 10/);
-    await expect(page.locator('.comparison-table table thead th')).toHaveCount(3);
+    const comparison = page.locator('.comparison-table table').first();
+    await expect(comparison.locator('thead th')).toHaveCount(3);
+    await expect(comparison.locator('thead th').first()).toHaveText('Feature');
     await equation.fill('sin(x)');
     await page.getByRole('button', { name: 'Plot' }).click();
     await expect(page.locator('graph-plot [role=status]')).toContainText('Window');
