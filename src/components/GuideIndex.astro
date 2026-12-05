@@ -26,7 +26,15 @@ const contents = {
 ---
 <Site title={metadata.seoTitle} name={title} description={metadata.description} pageType="CollectionPage" schemaNodes={[contents]}>
   <section class="content-shell">
-    <h1>{title}</h1>
+    {ti84 ? <h1>{title}</h1> : (
+      <header class="blog-intro">
+        <h1>Calculator guides and tutorials</h1>
+        <p>Browse worked examples, calculator shortcuts, and troubleshooting guides.</p>
+        <nav aria-label="Browse guides by topic">
+          {sections.map((section, index) => <a href={`#guide-topic-${index + 1}`}>{section.title}</a>)}
+        </nav>
+      </header>
+    )}
     {ti84 && <Calculator kind="ti84" />}
     {ti84 ? (
       <ul class="guide-list">
@@ -34,12 +42,24 @@ const contents = {
       </ul>
     ) : (
       <>
-        <p>Browse all {guides.length} calculator articles and the website embed guide in one place.</p>
-        {sections.filter((section) => section.entries.length).map((section) => (
-          <section>
+        {sections.map((section, index) => (
+          <section class="blog-section" id={`guide-topic-${index + 1}`}>
             <h2>{section.title}</h2>
-            <ul class="guide-list">
-              {section.entries.map((guide) => <li><a href={guide.route}>{guide.title}</a><p>{guide.description}</p></li>)}
+            <ul class="card-grid">
+              {section.entries.map((guide) => (
+                <li>
+                  <a class="guide-card" href={guide.route}>
+                    <div class="card-image">
+                      <img src={guide.image || '/wp-content/uploads/2025/10/ti-graphing-calculator-social-cover.webp'} alt="" width="480" height="270" loading="lazy" decoding="async" />
+                    </div>
+                    <div class="card-copy">
+                      <h3>{guide.title}</h3>
+                      <p>{guide.description}</p>
+                      <span class="card-action" aria-hidden="true">Read guide →</span>
+                    </div>
+                  </a>
+                </li>
+              ))}
             </ul>
           </section>
         ))}
@@ -52,4 +72,23 @@ const contents = {
   .guide-list { display: grid; gap: 15px; padding-inline-start: 20px; }
   .guide-list li { padding-block: 8px; }
   .guide-list p { margin: 0; }
+  .blog-intro { background: linear-gradient(135deg, #172352, #1a202c); color: white; border-radius: 18px; padding: clamp(20px, 5vw, 56px); }
+  .blog-intro h1 { color: white; margin: 0; }
+  .blog-intro p { max-width: 64ch; margin: 15px 0; }
+  .blog-intro nav { display: flex; flex-wrap: wrap; gap: 15px; }
+  .blog-intro nav a { color: white; text-decoration: none; border: 1px solid #cfdbe9; border-radius: 999px; padding: 8px 14px; }
+  .blog-intro nav a:hover { background: white; color: #172352; }
+  .blog-section { margin-block: 30px; scroll-margin-top: 15px; }
+  .blog-section h2 { margin: 0 0 15px; }
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr)); gap: 15px; list-style: none; margin: 0; padding: 0; }
+  .card-grid li { min-width: 0; }
+  .guide-card { display: flex; flex-direction: column; height: 100%; border: 1px solid #cfdbe9; border-radius: 14px; overflow: hidden; background: #fff; text-decoration: none; transition: border-color .15s ease, box-shadow .15s ease; }
+  .guide-card:hover { border-color: #3767a2; box-shadow: 0 4px 14px rgb(23 35 82 / 10%); }
+  .card-image { aspect-ratio: 16 / 9; background: #eaf4fb; display: grid; place-items: center; overflow: hidden; }
+  .card-image img { width: 100%; height: 100%; object-fit: contain; }
+  .card-copy { display: flex; flex: 1; flex-direction: column; gap: 10px; padding: 15px; }
+  .card-copy h3, .card-copy p { margin: 0; }
+  .card-copy h3 { line-height: 1.2; }
+  .card-copy p { color: #2d3748; font-size: .9rem; }
+  .card-action { margin-top: auto; font-size: .875rem; font-weight: 600; }
 </style>
