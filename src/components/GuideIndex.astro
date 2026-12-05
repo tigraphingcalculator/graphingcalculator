@@ -1,14 +1,20 @@
 ---
 import Calculator from './Calculator.astro';
 import Site from '../layouts/Site.astro';
-import { guides } from '../lib/content';
+import { guides, pages } from '../lib/content';
 import seo from '../content/index-seo.json';
 
 interface Props { ti84?: boolean }
 const { ti84 = false } = Astro.props;
 const title = ti84 ? 'TI 84 Guide - TI 84 Plus & TI 84 Plus CE' : 'Blog';
 const metadata = ti84 ? seo.guide : seo.blog;
-const entries = ti84 ? guides.filter(({ route }) => !/ti-30|online-graphing/.test(route)) : guides;
+const ti84Guides = guides.filter(({ route }) => !/ti-30|online-graphing/.test(route));
+const sections = [
+  { title: 'TI-84 guides', entries: ti84Guides },
+  { title: 'TI-30 and online graphing', entries: guides.filter((guide) => !ti84Guides.includes(guide)) },
+  { title: 'Embedding the calculator', entries: pages.filter(({ route }) => route === '/embed-ti-84-calculator/') },
+];
+const entries = ti84 ? ti84Guides : sections.flatMap((section) => section.entries);
 const contents = {
   '@type': 'ItemList',
   '@id': new URL(Astro.url.pathname, Astro.site).href + '#guides',
@@ -22,9 +28,23 @@ const contents = {
   <section class="content-shell">
     <h1>{title}</h1>
     {ti84 && <Calculator kind="ti84" />}
-    <ul class="guide-list">
-      {entries.map((guide) => <li><a href={guide.route}>{guide.title}</a><p>{guide.description}</p></li>)}
-    </ul>
+    {ti84 ? (
+      <ul class="guide-list">
+        {entries.map((guide) => <li><a href={guide.route}>{guide.title}</a><p>{guide.description}</p></li>)}
+      </ul>
+    ) : (
+      <>
+        <p>Browse all {guides.length} calculator articles and the website embed guide in one place.</p>
+        {sections.filter((section) => section.entries.length).map((section) => (
+          <section>
+            <h2>{section.title}</h2>
+            <ul class="guide-list">
+              {section.entries.map((guide) => <li><a href={guide.route}>{guide.title}</a><p>{guide.description}</p></li>)}
+            </ul>
+          </section>
+        ))}
+      </>
+    )}
   </section>
 </Site>
 
