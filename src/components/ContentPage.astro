@@ -13,8 +13,22 @@ const home = page.route === '/';
 const embed = page.route === '/ti-84-calc/';
 const split = page.html.split(/(\[\[(?:calculator:(?:ti84|ti30|graph)|embed-copy|contact-form)\]\])/);
 const hasEmbedCopy = page.html.includes('[[embed-copy]]');
+const lessonLinks: Record<string, [string, string]> = {
+  '/calculate-linear-regression/': ['/how-to-calculate-residual-on-ti-84/', 'calculate residuals to check the fit'],
+  '/correlation-coefficient/': ['/calculate-linear-regression/', 'fit a linear regression line'],
+  '/how-to-calculate-residual-on-ti-84/': ['/calculate-linear-regression/', 'fit the regression line before calculating residuals'],
+  '/how-to-find-variance-on-ti-84/': ['/how-to-find-standard-deviation-on-a-ti-84-calculator/', 'find sample or population standard deviation'],
+  '/how-to-find-standard-deviation-on-a-ti-84-calculator/': ['/how-to-find-variance-on-ti-84/', 'convert standard deviation to variance'],
+  '/how-to-calculate-p-value-on-ti-84/': ['/how-to-calculate-test-statistic-on-ti-84/', 'calculate the test statistic'],
+  '/how-to-calculate-test-statistic-on-ti-84/': ['/how-to-calculate-p-value-on-ti-84/', 'find the p-value from a test'],
+  '/how-to-do-a-fraction-on-a-ti-84-plus/': ['/how-to-convert-decimal-to-fraction-on-ti-84/', 'convert a decimal result to a fraction'],
+  '/how-to-convert-decimal-to-fraction-on-ti-84/': ['/how-to-do-a-fraction-on-a-ti-84-plus/', 'enter a fraction directly'],
+  '/how-to-graph-on-a-ti-84-plus/': ['/find-zero-of-a-function/', 'find an x-intercept using the graph'],
+  '/ti-84-plus-ce-keyboard/': ['/setting-up-calculator-modes-on-ti-84/', 'set angle units and number display'],
+};
+const lesson = lessonLinks[page.route];
 ---
-<Site title={page.seoTitle} description={page.description} image={page.image} compact={embed}>
+<Site title={page.seoTitle} description={page.description} image={page.image} compact={embed} article={page.type === 'post'}>
   <Fragment slot="head">
     {home && ['rowlayout', 'column', 'image', 'iconlist', 'table', 'accordion', 'advancedheading', 'home'].map((type) =>
       <link rel="stylesheet" href={`/legacy/${type}.css`} />
@@ -30,6 +44,25 @@ const hasEmbedCopy = page.html.includes('[[embed-copy]]');
       return <Fragment set:html={fragment} />;
     })}
     {home && !hasEmbedCopy && <EmbedCopy />}
+    {home && <p>Learn the <a href="/setting-up-calculator-modes-on-ti-84/">TI-84 mode settings</a>, check <a href="/ti-84-plus-ce-calculator-errors/">common TI-84 errors</a>, or <a href="/embed-ti-84-calculator/">embed the calculator</a> on your site.</p>}
+    {page.route === '/ti-30-calculator/' && (
+      <section>
+        <h2>Check angle units before calculating</h2>
+        <p>Open Mode and select DEG for degrees or RAD for radians. Clear the menu to return to the calculation screen. Try the sine of 30 in degree mode to check for 0.5 before working a longer problem.</p>
+        <p>See the <a href="/ti-30-calculator-models/">TI-30X IIS and TI-30XS comparison</a> before choosing a scientific calculator.</p>
+      </section>
+    )}
+    {page.route === '/graphing-calculator/' && (
+      <section>
+        <h2>Practice plotting functions</h2>
+        <p>Try <code>x^2-4</code> to see the zeros at −2 and 2, or enter <code>sin(x)</code> to explore a repeating curve in radians. Zoom in to inspect an intercept and reset to restore the original window.</p>
+        <p>Read the <a href="/online-graphing-calculator-guide/">online graphing walkthrough</a> or practice <a href="/find-zero-of-a-function/">finding a zero with a TI-84</a>.</p>
+      </section>
+    )}
     {page.type === 'post' && <RelatedGuides page={page} />}
+    {lesson && <p>For the next step, learn how to <a href={lesson[0]}>{lesson[1]}</a>.</p>}
+    {page.type === 'post' && (
+      <p>Practice with the <a href={page.route.includes('ti-30') ? '/ti-30-calculator/' : page.route.includes('graphing-calculator-guide') ? '/graphing-calculator/' : '/'}>{page.route.includes('ti-30') ? 'TI-30 scientific calculator' : page.route.includes('graphing-calculator-guide') ? 'online graphing calculator' : 'TI-84 calculator'}</a>, or browse the <a href="/blog/">calculator tutorials</a>.</p>
+    )}
   </article>
 </Site>

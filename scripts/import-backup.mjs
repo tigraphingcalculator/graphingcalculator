@@ -2,6 +2,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node
 import { dirname, resolve } from 'node:path';
 import { statSync } from 'node:fs';
 import { load } from 'cheerio/slim';
+import { drafts, applyEditorial, pageSeo } from './editorial.mjs';
 
 const backup = resolve('../wordpress-extracted');
 const restore = resolve('../.wp-restore');
@@ -76,10 +77,22 @@ function convertBlocks(markup) {
     .replace(/\[(ti84_calculator|ti30_calculator|graph_calculator)\]/g, (_, tool) => '[[calculator:' + ({ti84_calculator:'ti84',ti30_calculator:'ti30',graph_calculator:'graph'})[tool] + ']]')
     .replace(/<!-- \/?wp:[\s\S]*?-->/g, '');
 }
-const records = sqlRows('posts').filter((row) => row[7] === 'publish' && ['post', 'page'].includes(row[20])).map((row) => {
+const records = sqlRows('posts').filter((row) =>
+  (row[7] === 'publish' && ['post', 'page'].includes(row[20])) || (row[7] === 'draft' && drafts[row[0]])
+).map((row) => {
   const [id,,,, content, title, excerpt,,,,,slug] = row;
-  const route = id === '956' ? '/' : '/' + slug + '/';
-  const html = clean(id === '956' ? originalHome.html() ?? '' : convertBlocks(content), id);
+  const draft = drafts[id];
+  const route = id === '956' ? '/' : '/' + (draft?.[0] || slug) + '/';
+  const embedGuide = '<h1>How to Embed the TI-84 Calculator on Your Website</h1><p>Copy the iframe code and paste it into a Custom HTML block or your page template. Keep the iframe title so screen reader users know what it contains.</p>[[embed-copy]]<h2>Check the embed</h2><p>Open the page on a phone and a computer. Check that the keypad fits and that you can enter a calculation. Open the <a href="/ti-84-calc/">standalone TI-84 calculator</a> to compare the embedded view.</p>';
+  let html = clean(id === '956' ? originalHome.html() ?? '' : id === '1214' ? embedGuide : convertBlocks(content), id);
+  if (draft && id !== '1214') {
+    const draftBody = load(html, {}, false);
+    draftBody('h1').first().text(draft[1]);
+    if (['23', '216', '451'].includes(id)) {
+      draftBody.root().contents().filter((_, node) => node.type === 'text' && /\[\[calculator:/.test(node.data)).remove();
+      html = draftBody.html().replace(/\[\[calculator:[^\]]+\]\]/g, '');
+    } else html = draftBody.html();
+  }
   const body = load(html, {}, false);
   const description = meta.get(id + ':rank_math_description') || excerpt ||
     body('p').map((_, el) => body(el).text().trim()).get().find((p) => p.length > 65)?.slice(0, 155) ||
@@ -90,7 +103,6 @@ const records = sqlRows('posts').filter((row) => row[7] === 'publish' && ['post'
     seoTitle: seoTitle?.includes('%') ? title + ' | TI Graphing Calculator' : seoTitle || title + ' | TI Graphing Calculator', image, html };
   return record;
 });
-write('src/content/pages.json', JSON.stringify(records, null, 2) + '\n');
 mkdirSync('public/wp-content', { recursive: true });
 cpSync(resolve(backup, 'uploads'), 'public/wp-content/uploads', {
   recursive: true,
@@ -105,3 +117,8 @@ for (const script of ['jquery.min.js', 'ui/core.min.js', 'ui/mouse.min.js', 'ui/
   copy(source, vendor + '/' + script.replace('ui/', 'jquery-ui-'));
 }
 console.log('Imported ' + records.length + ' published pages and posts from the backup.');
+write('src/content/pages.json', JSON.stringify(records.map(applyEditorial), null, 2) + '\n');
+write('src/content/index-seo.json', JSON.stringify({
+  blog: pageSeo('/blog/', 'Calculator Blog', ''),
+  guide: pageSeo('/ti-84-guide/', 'TI-84 Guide', ''),
+}, null, 2) + '\n');
