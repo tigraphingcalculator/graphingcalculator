@@ -20,7 +20,6 @@ const lessonLinks: Record<string, [string, string]> = {
   '/how-to-calculate-residual-on-ti-84/': ['/calculate-linear-regression/', 'fit the regression line before calculating residuals'],
   '/how-to-find-variance-on-ti-84/': ['/how-to-find-standard-deviation-on-a-ti-84-calculator/', 'find sample or population standard deviation'],
   '/how-to-find-standard-deviation-on-a-ti-84-calculator/': ['/how-to-find-variance-on-ti-84/', 'convert standard deviation to variance'],
-  '/how-to-calculate-p-value-on-ti-84/': ['/how-to-calculate-test-statistic-on-ti-84/', 'calculate the test statistic'],
   '/how-to-calculate-test-statistic-on-ti-84/': ['/how-to-calculate-p-value-on-ti-84/', 'find the p-value from a test'],
   '/how-to-do-a-fraction-on-a-ti-84-plus/': ['/how-to-convert-decimal-to-fraction-on-ti-84/', 'convert a decimal result to a fraction'],
   '/how-to-convert-decimal-to-fraction-on-ti-84/': ['/how-to-do-a-fraction-on-a-ti-84-plus/', 'enter a fraction directly'],
@@ -38,7 +37,6 @@ const practiceLinks: Record<string, [string, string][]> = {
     ['/confidence-interval-on-ti-84/', 'use sample standard deviation in a confidence interval'],
     ['/normal-distribution-on-ti-84/', 'use standard deviation in a normal probability calculation'],
   ],
-  '/calculate-linear-regression/': [['/stat-plots-on-ti-84/', 'plot paired data before fitting a regression line']],
   '/how-to-graph-on-a-ti-84-plus/': [['/table-of-values-on-ti-84/', 'use a table to check points on the curve']],
   '/ti-84-plus-ce-keyboard/': [['/table-of-values-on-ti-84/', 'set up and read a table of values']],
   '/how-to-do-factorials-on-a-ti-84-calculator/': [['/binomial-probability-on-ti-84/', 'calculate the probability of a count of successes']],
@@ -114,6 +112,21 @@ const pageType = page.route === '/about-us/' ? 'AboutPage' : page.route === '/co
         <p>Use <kbd>ZOOM</kbd> → <strong>ZoomStandard</strong> to start with x and y from −10 to 10. If the graph is still hard to read, open <kbd>WINDOW</kbd> and change the minimum and maximum values to frame the part of the curve you need.</p>
         <p>For a quick check, enter <code>X+2</code> in Y1 and <code>−2X+5</code> in Y2. Press <kbd>GRAPH</kbd>, open <kbd>2nd</kbd> → <kbd>TRACE</kbd> (CALC), and choose <strong>intersect</strong>. Confirm the two curves and give a guess near their crossing. The result should be <strong>(1, 3)</strong>.</p>
       </section>
+    )}
+    {page.route === '/how-to-graph-on-a-ti-84-plus/' && (
+      <p>Try <a href="/absolute-value-on-ti-84-calculator/">graphing an absolute value function</a> to see how the two sides meet at the vertex. For a smooth curve, you can <a href="/how-to-calculate-derivatives-on-ti-84/">estimate its slope at a point</a> or <a href="/definite-integral-on-ti-84/">calculate its signed area over an interval</a>.</p>
+    )}
+    {page.route === '/ti-84-plus-ce-calculator-errors/' && (
+      <p>If the keypad responds but the calculator is behaving unexpectedly, follow the <a href="/how-to-restart-a-ti-84-calculator/">TI-84 restart steps</a> before resetting memory. If a memory error occurs while storing a program, review how to <a href="/how-to-delete-a-program-from-a-ti-84-calculator/">remove an unused program</a> after backing it up.</p>
+    )}
+    {page.route === '/ti-84-calculator-guide/' && (
+      <p>For worked examples organized by task, browse the <a href="/ti-84-guide/">TI-84 tutorial library</a>. To practice a finance calculation, use the <a href="/how-to-calculate-irr-on-ti-84/">TI-84 IRR walkthrough</a> to enter a series of cash flows and check the result with NPV.</p>
+    )}
+    {page.route === '/calculate-linear-regression/' && (
+      <p>Before interpreting the slope, <a href="/stat-plots-on-ti-84/">make a scatter plot of the paired data</a> and check whether a straight line is a reasonable fit.</p>
+    )}
+    {page.route === '/how-to-calculate-p-value-on-ti-84/' && (
+      <p>If you start with sample data, first <a href="/how-to-calculate-test-statistic-on-ti-84/">calculate the test statistic for your hypothesis test</a>. Use that value and your alternative hypothesis to choose the tail for the p-value.</p>
     )}
     {page.route === '/how-to-restart-a-ti-84-calculator/' && (
       <section>

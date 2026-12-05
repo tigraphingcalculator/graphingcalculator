@@ -102,6 +102,7 @@ const lessons: Lesson[] = [
 <tr><td>At least three successes</td><td><code>1−binomcdf(10,0.3,2)</code></td><td>0.61722</td></tr></tbody></table>
 <p>In the wizard, enter 10 for <strong>trials</strong>, 0.3 for <strong>p</strong>, and the count in the last field. Choose Paste if shown, then press <kbd>ENTER</kbd> to evaluate.</p>
 <h2>Handle inclusive bounds</h2>
+<p>To see how the binomial formula counts possible arrangements, review <a href="/how-to-do-factorials-on-a-ti-84-calculator/">how to enter a factorial on the TI-84</a>. Use the distribution commands below to compute the probability directly.</p>
 <p>At least three includes three, so subtract the probability of zero through two. For three through five inclusive, subtract <code>binomcdf(10,0.3,2)</code> from <code>binomcdf(10,0.3,5)</code>. Enter 0.3 for a 30% chance. The probability field takes values from 0 to 1.</p>
 <p>For a measurement that follows a continuous normal distribution, see the <a href="/normal-distribution-on-ti-84/">normal distribution commands</a>.</p>
 <p>Reference <a href="https://education.ti.com/html/eguides/graphing/84Plus/PDFs/TI-84-Plus-guidebook_EN.pdf">TI-84 Plus guidebook, distribution functions</a>.</p>`,

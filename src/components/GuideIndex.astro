@@ -6,7 +6,7 @@ import seo from '../content/index-seo.json';
 
 interface Props { ti84?: boolean }
 const { ti84 = false } = Astro.props;
-const title = ti84 ? 'TI 84 Guide - TI 84 Plus & TI 84 Plus CE' : 'Blog';
+const title = ti84 ? 'TI-84 Tutorials and Worked Examples' : 'Blog';
 const metadata = ti84 ? seo.guide : seo.blog;
 const ti84Guides = guides.filter(({ route }) => !/ti-30|online-graphing/.test(route));
 const sections = [
@@ -36,6 +36,7 @@ const contents = {
       </header>
     )}
     {ti84 && <Calculator kind="ti84" />}
+    {ti84 && <p>New to the calculator? Start with the <a href="/ti-84-calculator-guide/">TI-84 overview of models, keys, and everyday uses</a>, then pick a worked example below.</p>}
     {ti84 ? (
       <ul class="guide-list">
         {entries.map((guide) => <li><a href={guide.route}>{guide.title}</a><p>{guide.description}</p></li>)}
