@@ -1,6 +1,7 @@
 ---
 import { calculators, type CalculatorKind } from '../../../lib/calculators';
 import { existsSync } from 'node:fs';
+import GraphPlot from '../../../components/GraphPlot.astro';
 
 export function getStaticPaths() {
   return (Object.keys(calculators) as CalculatorKind[]).map((kind) => ({ params: { kind }, props: { kind } }));
@@ -30,7 +31,7 @@ const desmosKey = import.meta.env.PUBLIC_DESMOS_API_KEY;
       <div id="calculatorDiv" data-calculator="GRAPH"></div>
       <script is:inline src={`https://www.desmos.com/api/v1.11/calculator.js?apiKey=${encodeURIComponent(desmosKey)}`}></script>
       <script is:inline src="/calculator-vendor/calc-graph.js"></script>
-    ) : !graph && assetsReady ? (
+    ) : graph ? <GraphPlot /> : assetsReady ? (
       <div id="main_div">
         <div id="calculatorDiv" data-calculator={ti84 ? 'TI84' : 'TI30'}></div>
         {ti84 && <canvas id="calculatorScreen" width="320" height="240" hidden></canvas>}

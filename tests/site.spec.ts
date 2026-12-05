@@ -68,11 +68,16 @@ test('graphing page contains its calculator and canonical route', async ({ page 
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Graphing Calculator');
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://tigraphingcalculator.com/graphing-calculator/');
   const frame = page.frameLocator('iframe[title="Graphing Calculator"]');
-  if (process.env.PLAYWRIGHT_BASE_URL) {
-    await expect(frame.locator('.dcg-calculator-api-container')).toBeVisible({ timeout: 20_000 });
-  } else {
-    await expect(frame.locator('body')).toBeVisible();
-  }
+  const equation = frame.getByRole('textbox', { name: 'Equation' });
+  if (await equation.count()) {
+    await expect(frame.locator('[data-curve]')).toHaveAttribute('d', /M.+L/);
+    await equation.fill('sin(x)');
+    await frame.getByRole('button', { name: 'Plot' }).click();
+    await expect(frame.getByRole('status')).toContainText('Plotted');
+    await equation.fill('x@2');
+    await frame.getByRole('button', { name: 'Plot' }).click();
+    await expect(frame.getByRole('status')).toContainText('supported math operators');
+  } else await expect(frame.locator('.dcg-calculator-api-container')).toBeVisible({ timeout: 20_000 });
 });
 
 test('blog and TI-84 guide link to the original articles', async ({ page }) => {
