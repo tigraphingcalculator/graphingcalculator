@@ -1,0 +1,46 @@
+---
+const inputId = `expression-${crypto.randomUUID()}`;
+---
+<scientific-calculator>
+  <h2>Scientific calculator</h2>
+  <form>
+    <label for={inputId}>Expression</label>
+    <input id={inputId} maxlength="180" required spellcheck="false" placeholder="sqrt(81) + 2^3" />
+    <button type="submit">Calculate</button>
+    <output for={inputId} aria-live="polite"></output>
+  </form>
+  <p>Use parentheses, powers, square roots, logarithms, and trigonometric functions. Enter angles in radians.</p>
+</scientific-calculator>
+
+<script>
+  import { compileExpression } from '../lib/graph-expression';
+
+  class ScientificCalculator extends HTMLElement {
+    connectedCallback() {
+      const form = this.querySelector('form')!;
+      const input = form.querySelector('input')!;
+      const output = form.querySelector('output')!;
+      form.onsubmit = (event) => {
+        event.preventDefault();
+        try {
+          const result = compileExpression(input.value)(NaN);
+          output.value = Number.isFinite(result)
+            ? Number(result.toPrecision(12)).toString()
+            : 'Enter a numeric expression with a finite result.';
+        } catch (error) {
+          output.value = error instanceof Error ? error.message : 'Check the expression and try again.';
+        }
+      };
+    }
+  }
+
+  customElements.define('scientific-calculator', ScientificCalculator);
+</script>
+
+<style>
+  scientific-calculator { display: block; width: min(100%, 560px); margin: 15px auto; padding: 15px; background: white; color: #172352; border: 1px solid #cfdbe9; border-radius: 12px; }
+  form { display: grid; gap: 15px; }
+  input, button { font: inherit; min-height: 44px; padding: 8px 12px; border: 1px solid #64748b; border-radius: 6px; }
+  button { background: #172352; color: white; cursor: pointer; }
+  output { min-height: 1.5em; overflow-wrap: anywhere; }
+</style>

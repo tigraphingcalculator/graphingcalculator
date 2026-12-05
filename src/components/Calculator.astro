@@ -1,6 +1,8 @@
 ---
 import { calculators, type CalculatorKind } from '../lib/calculators';
 import GraphPlot from './GraphPlot.astro';
+import ScientificCalculator from './ScientificCalculator.astro';
+import { existsSync } from 'node:fs';
 
 interface Props {
   kind: CalculatorKind;
@@ -9,8 +11,17 @@ interface Props {
 
 const { kind, eager = false } = Astro.props;
 const tool = calculators[kind];
+const emulatorAvailable = kind !== 'graph' && existsSync(
+  `public/calculator-vendor/${kind === 'ti84' ? 'ti84mv-min.js' : 'ti30mv-min.js'}`,
+);
 ---
-{kind === 'graph' && !import.meta.env.PUBLIC_DESMOS_API_KEY ? <GraphPlot /> :
+{kind === 'ti30' && !emulatorAvailable ? <ScientificCalculator /> :
+kind === 'ti84' && !emulatorAvailable ? (
+  <section class="graph-alternative" aria-label="Online graphing tool">
+    <p>Plot an equation with the browser graphing tool. It supports functions in x, numbered axes, and zoom.</p>
+    <GraphPlot />
+  </section>
+) : kind === 'graph' && !import.meta.env.PUBLIC_DESMOS_API_KEY ? <GraphPlot /> :
 <calculator-view class:list={[{ emulator: kind !== 'graph' }]}>
   {kind !== 'graph' && (
     <div class="calculator-controls" role="group" aria-label="Calculator zoom" hidden>
@@ -115,6 +126,15 @@ const tool = calculators[kind];
 </script>
 
 <style>
+  .graph-alternative {
+    width: min(100%, 760px);
+    margin: 15px auto;
+    padding: 15px;
+    background: white;
+    color: #172352;
+    border: 1px solid #cfdbe9;
+    border-radius: 12px;
+  }
   calculator-view { display: block; width: 100%; margin-inline: auto; }
   .calculator-frame { display: block; width: 100%; border: 0; background: transparent; }
   .emulator { max-width: 550px; }
